@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NotifyHub Worklog</title>
+<meta name="claude:search" content="A step-by-step learning worklog for building NotifyHub, a notification backend with Node.js, Express, TypeScript and Kafka. The reader writes the code and works through task cards with concepts, collapsed hints and done-when checks. Also a coding roadmap, study guide or backend project checklist.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --paper:#FAFBFC; --surface:#EDF1F4; --surface-2:#E3E9ED; --line:#CFD9E0;
+    --ink:#16202A; --ink-soft:#55656F;
+    --accent:#1D6E68; --ember:#A96A22; --crit:#A83A38;
+    --font-display: ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --measure: 68ch; --radius:3px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#0D1418; --surface:#161F25; --surface-2:#1D272E; --line:#2B3841;
+            --ink:#E2E9EE; --ink-soft:#93A3AE; --accent:#55B5AC; --ember:#D79C52; --crit:#DC7A76; }
+  }
+  :root[data-theme="dark"] { --paper:#0D1418; --surface:#161F25; --surface-2:#1D272E; --line:#2B3841;
+            --ink:#E2E9EE; --ink-soft:#93A3AE; --accent:#55B5AC; --ember:#D79C52; --crit:#DC7A76; }
+  :root[data-theme="light"] { --paper:#FAFBFC; --surface:#EDF1F4; --surface-2:#E3E9ED; --line:#CFD9E0;
+            --ink:#16202A; --ink-soft:#55656F; --accent:#1D6E68; --ember:#A96A22; --crit:#A83A38; }
+
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-body);
+         font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:900px; margin:0 auto;
+          padding: clamp(1.75rem,1rem + 3vw,3.5rem) clamp(1.1rem,.6rem + 2vw,2.5rem) 6rem;
+          display:flex; flex-direction:column; gap:2.5rem; }
+
+  .eyebrow { font-family:var(--font-mono); font-size:.75rem; letter-spacing:.13em;
+             text-transform:uppercase; color:var(--accent); }
+  h1 { font-family:var(--font-display); font-weight:600;
+       font-size:clamp(1.9rem,1.3rem + 2.4vw,2.7rem); line-height:1.1;
+       letter-spacing:-.015em; text-wrap:balance; margin:0; }
+  .standfirst { font-size:1.05rem; color:var(--ink-soft); max-width:var(--measure); }
+  hr.rule { height:1px; background:var(--line); border:0; margin:0; }
+  header.masthead { display:flex; flex-direction:column; gap:.9rem; }
+  .rulebar { display:flex; gap:.6rem; font-size:.88rem; color:var(--ink-soft);
+             background:var(--surface); border:1px solid var(--line);
+             border-radius:var(--radius); padding:.8rem 1rem; max-width:var(--measure); }
+  .rulebar b { color:var(--ink); font-weight:650; }
+
+  p { margin:0; }
+  code { font-family:var(--font-mono); font-size:.87em; background:var(--surface);
+         padding:.1em .35em; border-radius:var(--radius); }
+  strong { font-weight:650; }
+  a { color:var(--accent); }
+  a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  .task { border:1px solid var(--line); border-radius:var(--radius);
+          background:var(--surface); display:flex; flex-direction:column; }
+  .task.active { border-color:var(--accent); border-width:1.5px; }
+  .task.done { opacity:.72; }
+  .task-hd { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap;
+             padding:.9rem 1.15rem; border-bottom:1px solid var(--line); background:var(--surface-2); }
+  .task-hd h2 { margin:0; font-family:var(--font-body); font-size:1.05rem; font-weight:650; }
+  .task-hd .n { font-family:var(--font-mono); font-size:.75rem; color:var(--ink-soft); }
+  .badge { margin-left:auto; font-family:var(--font-mono); font-size:.68rem; letter-spacing:.1em;
+           text-transform:uppercase; padding:.2rem .55rem; border-radius:var(--radius);
+           border:1px solid var(--line); color:var(--ink-soft); background:var(--paper); }
+  .badge.now  { color:var(--accent); border-color:var(--accent); }
+  .badge.done { color:var(--ink-soft); }
+  .task-bd { padding:1.1rem 1.15rem; display:flex; flex-direction:column; gap:1rem; }
+  .task-bd > * { max-width:var(--measure); }
+
+  .lbl { font-family:var(--font-mono); font-size:.7rem; letter-spacing:.1em;
+         text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:.45rem; }
+
+  ul.check { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem; }
+  ul.check li { position:relative; padding-left:1.7rem; }
+  ul.check li::before { content:""; position:absolute; left:0; top:.42em; width:.85em; height:.85em;
+                        border:1.5px solid var(--ink-soft); border-radius:2px; opacity:.6; }
+  ul.plain { margin:0; padding-left:1.15rem; display:flex; flex-direction:column; gap:.45rem; }
+  ul.plain li::marker { color:var(--ink-soft); }
+  ol.steps { margin:0; padding-left:1.35rem; display:flex; flex-direction:column; gap:.55rem; }
+  ol.steps li::marker { color:var(--accent); font-family:var(--font-mono); font-size:.85rem; }
+
+  pre { margin:0; background:var(--paper); border:1px solid var(--line);
+        border-radius:var(--radius); padding:.8rem 1rem; overflow-x:auto;
+        font-family:var(--font-mono); font-size:.83rem; line-height:1.6; }
+  pre .c { color:var(--ink-soft); }
+
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius); }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; min-width:460px; }
+  thead th { text-align:left; font-size:.7rem; font-weight:650; letter-spacing:.1em;
+             text-transform:uppercase; color:var(--ink-soft); background:var(--surface-2);
+             padding:.6rem .85rem; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tbody td { padding:.55rem .85rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  tbody tr:last-child td { border-bottom:0; }
+  td.k { font-family:var(--font-mono); font-size:.8rem; color:var(--accent); white-space:nowrap; }
+
+  .dod { border-left:2px solid var(--accent); padding-left:.9rem; font-size:.93rem; }
+  .callout { border-left:2px solid var(--ember); background:var(--paper);
+             padding:.85rem 1rem; border-radius:0 var(--radius) var(--radius) 0;
+             display:flex; flex-direction:column; gap:.45rem; font-size:.93rem; }
+  .callout .tag { font-family:var(--font-mono); font-size:.68rem; letter-spacing:.11em;
+                  text-transform:uppercase; color:var(--ember); }
+
+  details { border:1px solid var(--line); border-radius:var(--radius); background:var(--paper);
+            padding:.55rem .9rem; }
+  details + details { margin-top:.5rem; }
+  summary { cursor:pointer; font-size:.9rem; font-weight:650; color:var(--accent); }
+  details[open] summary { margin-bottom:.55rem; }
+  details p { font-size:.92rem; }
+
+  footer { border-top:1px solid var(--line); padding-top:1.2rem; font-size:.85rem;
+           color:var(--ink-soft); max-width:var(--measure); }
+</style>
+</head><body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="eyebrow">NotifyHub · Worklog</div>
+    <h1>Milestone 1: send one notification through Kafka</h1>
+    <p class="standfirst">Work from top to bottom with your editor open beside this page. Only one task is live at a time. Finish it, ask for a review, and the next one opens in full.</p>
+    <hr class="rule">
+    <div class="rulebar"><div><b>You write the code.</b> This page gives you concepts, the names of the pieces, and structure. Try each problem for about 20 minutes before opening a hint, and open the hints in order.</div></div>
+  </header>
+
+  <div class="task active">
+    <div class="task-hd"><span class="n">TASK 1</span><h2>An Express API that always answers in JSON</h2><span class="badge now">Do this now</span></div>
+    <div class="task-bd">
+      <p><strong>Why this first:</strong> every later endpoint depends on this base. If errors are handled properly here, you won't have to repair each route later.</p>
+
+      <div><span class="lbl">Set up the project</span>
+        <p>Run these in the NotifyHub folder:</p>
+        <pre>git init
+npm init -y
+npm pkg set type=module
+npm install express
+npm install -D typescript tsx @types/node @types/express
+npx tsc --init</pre>
+      </div>
+      <ul class="plain">
+        <li>In <code>tsconfig.json</code>, change <code>"types": []</code> to <code>"types": ["node"]</code>.</li>
+        <li>Create a <code>.gitignore</code> containing <code>node_modules</code>, <code>dist</code> and <code>.env</code> before your first commit.</li>
+        <li>With this setup, imports of your own files end in <code>.js</code>, even though the file is <code>.ts</code>. Find out why; it's a good thing to be able to explain.</li>
+      </ul>
+
+      <div><span class="lbl">Create</span>
+        <pre>src/app.ts      <span class="c">// builds the Express app and exports it</span>
+src/server.ts   <span class="c">// imports the app and starts listening</span></pre>
+      </div>
+
+      <div><span class="lbl">Rules for this task</span>
+        <ul class="plain">
+          <li><code>app.ts</code> must never call <code>listen()</code>. Task 2 will show you why.</li>
+          <li>Read the port from an environment variable, with a default of 3000.</li>
+          <li>Don't use a project generator or boilerplate. You should be able to explain every line.</li>
+        </ul>
+      </div>
+
+      <div><span class="lbl">API contract</span>
+        <div class="scroll"><table>
+          <thead><tr><th>Request</th><th>Status</th><th>JSON body</th></tr></thead>
+          <tbody>
+            <tr><td class="k">GET /health</td><td>200</td><td>A status field and the process uptime</td></tr>
+            <tr><td class="k">Any unknown route</td><td>404</td><td>An error object with a code and a message</td></tr>
+            <tr><td class="k">Malformed JSON body</td><td>400</td><td>The same error shape</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div><span class="lbl">Build in this order</span>
+        <ol class="steps">
+          <li><strong>Health route.</strong> Prove that the server starts and responds.</li>
+          <li><strong>JSON body parsing.</strong> You need it for <code>POST</code> requests later.</li>
+          <li><strong>Unknown routes.</strong> Request <code>/nope</code> and look at the content type Express returns by default. Make it JSON.</li>
+          <li><strong>Malformed JSON.</strong> Run the last command under "Run it" and read the whole response carefully.</li>
+        </ol>
+      </div>
+
+      <div><span class="lbl">Pieces you'll need</span>
+        <div class="scroll"><table>
+          <thead><tr><th>Piece</th><th>For</th></tr></thead>
+          <tbody>
+            <tr><td class="k">express()</td><td>Creates the app</td></tr>
+            <tr><td class="k">express.json()</td><td>Middleware that parses JSON request bodies</td></tr>
+            <tr><td class="k">app.use()</td><td>Registers middleware; the order matters</td></tr>
+            <tr><td class="k">app.get()</td><td>Registers a GET route</td></tr>
+            <tr><td class="k">res.status() / res.json()</td><td>Set the status code and send JSON</td></tr>
+            <tr><td class="k">process.env</td><td>Environment variables; every value is a string or undefined</td></tr>
+            <tr><td class="k">process.uptime()</td><td>Seconds since the process started</td></tr>
+            <tr><td class="k">Request, Response, NextFunction</td><td>Express types for handler parameters</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="callout">
+        <span class="tag">Step 4 will stop you, and that's the point</span>
+        <p>Your 404 handler won't catch the malformed JSON. Look at what the default response shows to a stranger. Would you want a bank's API to return that?</p>
+      </div>
+
+      <div>
+        <details><summary>Hint 1: what kind of problem is this?</summary>
+          <p>The request fails inside a middleware, before it reaches any route. Express has two paths through an app: one for normal requests and one for failures. Your 404 handler is only on the normal path.</p></details>
+        <details><summary>Hint 2: what would fix it?</summary>
+          <p>You need one place that receives every failure and turns it into your JSON error shape. Read the "Error handling" guide on the Express site. Look at how Express tells this kind of function apart from ordinary middleware, and where it must be registered.</p></details>
+        <details><summary>Hint 3: the shape of the change</summary>
+          <p>It's called error-handling middleware. Express recognises it because it declares four parameters, with the error first, so keep all four even if you don't use one. Register it last, after the routes and the 404 handler. The body parser's error already carries a status you can use. For unexpected errors, log the details on the server and return a general 500 message. It belongs in this task.</p></details>
+      </div>
+
+      <div><span class="lbl">Run it</span>
+        <pre>npx tsx watch src/server.ts
+
+<span class="c"># in a second terminal</span>
+curl -i localhost:3000/health
+curl -i localhost:3000/nope
+curl -i -X POST localhost:3000/nope -H 'Content-Type: application/json' -d '{"broken":'
+
+<span class="c"># type check: tsx runs your code but does not check types</span>
+npx tsc --noEmit</pre>
+      </div>
+
+      <div class="dod"><b>Done when:</b> the three requests return 200, 404 and 400. Each has <code>Content-Type: application/json</code>, no response contains a stack trace or a file path, and the type check reports no errors.</div>
+
+      <div class="callout">
+        <span class="tag">Check yourself before the review</span>
+        <ul class="plain">
+          <li>What happens if <code>PORT</code> is set to <code>abc</code>?</li>
+          <li>What changes if you register the 404 handler before the health route?</li>
+          <li>If Kafka is down later, should <code>/health</code> still return 200?</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <span class="tag">Say it aloud, as in an interview</span>
+        <ul class="plain">
+          <li>What is middleware, and what does <code>next()</code> do?</li>
+          <li>What happens in Express 5 when an async handler throws? How was Express 4 different?</li>
+          <li>Why is returning a stack trace to the client a security problem?</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">TASK 2</span><h2>Test the API without starting a server</h2><span class="badge">After Task 1</span></div>
+    <div class="task-bd">
+      <p>Turn your three curl checks into automated tests with Jest and Supertest. This is where keeping <code>app.ts</code> and <code>server.ts</code> separate pays off.</p>
+      <p class="dod"><b>Done when:</b> three tests pass with port 3000 already in use, and one fails if you remove your error handler.</p>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">TASK 3</span><h2>Learn Kafka from the command line</h2><span class="badge">After Task 2</span></div>
+    <div class="task-bd">
+      <p>Before writing Kafka code, create the <code>notifications</code> topic with 3 partitions, then send and read messages using Kafka's own tools.</p>
+      <p class="dod"><b>Done when:</b> you can show that messages with the same key land in the same partition, and find a consumer group's offset and lag.</p>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">TASK 4</span><h2>Publish from POST /api/notifications</h2><span class="badge">After Task 3</span></div>
+    <div class="task-bd">
+      <p>Validate the request, give it an ID, publish it to Kafka with that ID as the key, and return the ID to the caller.</p>
+      <p class="dod"><b>Done when:</b> a valid request returns 202 and the message appears in the topic, an invalid one returns 400 and publishes nothing, and a request made while Kafka is stopped does not return 202.</p>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">TASK 5</span><h2>Receive it in a separate worker</h2><span class="badge">After Task 4</span></div>
+    <div class="task-bd">
+      <p>Write <code>src/worker.ts</code> as its own process. It joins a consumer group, reads each message and logs the notification.</p>
+      <p class="dod"><b>Done when:</b> with the API and worker in separate terminals, one POST makes the worker log the same notification ID, with its partition and offset.</p>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">TASK 6</span><h2>Break it on purpose</h2><span class="badge">After Task 5</span></div>
+    <div class="task-bd">
+      <p>This gives you real stories to tell in interviews. Predict each result before you run it, then write down what happened.</p>
+      <ul class="check">
+        <li>Stop the worker, send five requests, then start it again.</li>
+        <li>Kill the worker while it is processing a message.</li>
+        <li>Run two workers, then four, on the 3 partitions.</li>
+        <li>Send a message that isn't valid JSON straight to the topic.</li>
+      </ul>
+      <p class="dod"><b>Done when:</b> you have a written result for all four, including one case where a message was processed twice or a clear explanation of how that could happen.</p>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="task-hd"><span class="n">SETUP</span><h2>Docker Compose for Kafka, and Jest config</h2><span class="badge">Mine to write</span></div>
+    <div class="task-bd">
+      <p>This is configuration, not the skill you're practising, so Claude can write it when you reach Tasks 2 and 3. You don't need any of it for Task 1.</p>
+    </div>
+  </div>
+
+  <footer>After this milestone: MySQL with TypeORM, email delivery, retries and the DLQ, then idempotency. The full plan is in <code>NotifyHub_Project_Concept_and_Flow.md</code>.</footer>
+</div>
+</body></html>
